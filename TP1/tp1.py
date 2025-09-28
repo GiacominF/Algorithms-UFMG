@@ -51,7 +51,7 @@ def resolver_parte_1(grafo, inicio, fim):
 
             if nova_distancia < distancias.get(vizinho, float('inf')):
                 distancias[vizinho] = nova_distancia
-                heapq.heappop(fila_prioridade(nova_distancia, vizinho))
+                heapq.heappush(fila_prioridade, (nova_distancia, vizinho))
 
     return float('inf')
 
@@ -80,8 +80,8 @@ def calcular_distancias_minimas(grafo, inicio):
 
             if nova_distancia < distancias.get(vizinho, float('inf')):
                 distancias[vizinho] = nova_distancia
-                heapq.heappop(fila_prioridade(nova_distancia, vizinho))
-
+                heapq.heappush(fila_prioridade, (nova_distancia, vizinho))
+                
     return distancias
 
 def resolver_parte_2(grafo, num_regioes, lista_ruas):
@@ -120,27 +120,35 @@ def resolver_parte_2(grafo, num_regioes, lista_ruas):
 
     return ruas_minimas
 
-#Leitura da primeira linha do arquivo
-linha_inicial_str = sys.stdin.readline()
-partes = linha_inicial_str.split()
+if __name__ == "__main__":
+    #Leitura da primeira linha do arquivo
+    linha_inicial_str = sys.stdin.readline()
+    partes = linha_inicial_str.split()
 
-num_regioes = int(partes[0])
-num_ruas = int(partes[1])
+    num_regioes = int(partes[0])
+    num_ruas = int(partes[1])
 
-lista_ruas = [] #Lista de tuplas
-#Leitura das demais M linhas do arquivo (ruas)
-for i in range(num_ruas):
-    linha_rua_str = sys.stdin.readline()
-    partes_rua = linha_rua_str.split()
+    lista_ruas = [] #Lista de tuplas
+    #Leitura das demais M linhas do arquivo (ruas)
+    for i in range(num_ruas):
+        linha_rua_str = sys.stdin.readline()
+        partes_rua = linha_rua_str.split()
 
-    regiao_u = int(partes_rua[0])
-    regiao_v = int(partes_rua[1])
-    comprimento_rua = int(partes_rua[2])
+        regiao_u = int(partes_rua[0])
+        regiao_v = int(partes_rua[1])
+        comprimento_rua = int(partes_rua[2])
 
-    indice_original = i + 1
-    lista_ruas.append((regiao_u, regiao_v, comprimento_rua, indice_original))
+        indice_original = i + 1
+        lista_ruas.append((regiao_u, regiao_v, comprimento_rua, indice_original))
 
     grafo = criar_grafo(num_regioes, lista_ruas)
-    dist_parte_1 = resolver_parte_1(grafo, 1, num_regioes)
 
+    #Resolver e exibir parte 1:
+    dist_parte_1 = resolver_parte_1(grafo, 1, num_regioes)
     print(f"Parte 1: {dist_parte_1}")
+    
+    #Resolver e exibir parte 2:
+    indices_parte_2 = resolver_parte_2(grafo, num_regioes, lista_ruas)
+    indices_ordenados = sorted(indices_parte_2)
+    resultado_parte_2_str = ' '.join(map(str, indices_ordenados))
+    print(f"Parte 2: {resultado_parte_2_str}")
