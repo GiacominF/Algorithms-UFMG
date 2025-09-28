@@ -34,11 +34,12 @@ def resolver_parte_1(grafo, inicio, fim):
         int: A menor distância entre o início e o fim.
     """
 
+    #Inicialização das estruturas necessárias
     distancias = {inicio: 0}
     fila_prioridade = [(0, inicio)]
 
     while fila_prioridade:
-        distancia_atual, no_atual = heapq.heappop(fila_prioridade)
+        distancia_atual, no_atual = heapq.heappop(fila_prioridade) #Retirar primeiro elemento do heap enquanto há
 
         if no_atual == fim:
             return distancia_atual
@@ -49,6 +50,7 @@ def resolver_parte_1(grafo, inicio, fim):
         for vizinho, comprimento_rua, _ in grafo[no_atual]:
             nova_distancia = distancia_atual + comprimento_rua
 
+            #Vértice reexplorado caso distância nova seja menor que atual
             if nova_distancia < distancias.get(vizinho, float('inf')):
                 distancias[vizinho] = nova_distancia
                 heapq.heappush(fila_prioridade, (nova_distancia, vizinho))
@@ -81,7 +83,7 @@ def calcular_distancias_minimas(grafo, inicio):
             if nova_distancia < distancias.get(vizinho, float('inf')):
                 distancias[vizinho] = nova_distancia
                 heapq.heappush(fila_prioridade, (nova_distancia, vizinho))
-                
+
     return distancias
 
 def resolver_parte_2(grafo, num_regioes, lista_ruas):
@@ -89,7 +91,7 @@ def resolver_parte_2(grafo, num_regioes, lista_ruas):
 
     Args:
         grafo (dict): O grafo da cidade no formato de lista de adjacência.
-        num_regipes(int): Numero total de regiões
+        num_regioes(int): Numero total de regiões
         lista_ruas(list): A lista original de todas as ruas
 
     Returns:
@@ -120,6 +122,39 @@ def resolver_parte_2(grafo, num_regioes, lista_ruas):
 
     return ruas_minimas
 
+def resolver_parte_3(N, lista_ruas, dist_original, ruas_candidatas):
+    """ Encontra o índice de todas críticas
+
+    Args:
+        N(int): Número total de regiões
+        lista_ruas(list): A lista original de todas as ruas
+        dist_original(int): A menor distância entre a região 1 e N
+        ruas_candidatas(list): Todas ruas que participam de caminhos mínimos da parte 2
+
+    Returns:
+        list: Uma lista das ruas críticas
+    """
+
+    ruas_criticas = []
+
+    #Iteramos apenas sobre as ruas que já compõe caminhos mínimos (Descobertas na parte 2)
+    for indice_rua in ruas_candidatas:
+        ruas_temporarias = []
+        #Criamos uma lista de ruas_temporarias sem a que estamos testando
+        for rua in lista_ruas: 
+            if rua[3] != indice_rua:
+                ruas_temporarias.append(rua)
+
+        
+        grafo_temporario = criar_grafo(N, ruas_temporarias) #Criamos o grafo novo sem a rua "indice_rua"
+        nova_distancia = resolver_parte_1(grafo_temporario, 1, N) #Calculamos qual seria a distância mínima sem essa rua
+
+        #Se a nova distância for pior, a rua era crítica, adicionamos ela à lista de críticas
+        if nova_distancia > dist_original:
+            ruas_criticas.append(indice_rua)
+
+    return ruas_criticas
+
 if __name__ == "__main__":
     #Leitura da primeira linha do arquivo
     linha_inicial_str = sys.stdin.readline()
@@ -134,6 +169,7 @@ if __name__ == "__main__":
         linha_rua_str = sys.stdin.readline()
         partes_rua = linha_rua_str.split()
 
+        #Separação da string para ler a região u e v que a rua interliga
         regiao_u = int(partes_rua[0])
         regiao_v = int(partes_rua[1])
         comprimento_rua = int(partes_rua[2])
@@ -152,3 +188,12 @@ if __name__ == "__main__":
     indices_ordenados = sorted(indices_parte_2)
     resultado_parte_2_str = ' '.join(map(str, indices_ordenados))
     print(f"Parte 2: {resultado_parte_2_str}")
+
+    #Resolver e exibir parte 3:
+    indices_parte_3 = resolver_parte_3(num_regioes, lista_ruas, dist_parte_1, indices_parte_2)
+    if not indices_parte_3:
+        print("Parte 3: -1")
+
+    else:
+        resultado_parte_3_str = ' '.join(map(str, indices_parte_3))
+        print(f"Parte 3: {resultado_parte_3_str}")
