@@ -55,6 +55,35 @@ def resolver_parte_1(grafo, inicio, fim):
 
     return float('inf')
 
+def calcular_distancias_minimas(grafo, inicio):
+    """ Calcula a menor distância entre um nó de início para todos os outros nós usando o algoritmo de Dijkstra.
+
+    Args:
+        grafo (dict): O grafo da cidade no formato de lista de adjacência.
+        inicio (int): A região de partida (neste caso, 1).
+
+    Returns:
+        dict: Um dicionário mapeando cada nó a sua menor distância do início
+    """
+
+    distancias = {inicio: 0}
+    fila_prioridade = [(0, inicio)]
+
+    while fila_prioridade:
+        distancia_atual, no_atual = heapq.heappop(fila_prioridade)
+
+        if distancia_atual > distancias.get(no_atual, float('inf')):
+            continue
+
+        for vizinho, comprimento_rua, _ in grafo[no_atual]:
+            nova_distancia = distancia_atual + comprimento_rua
+
+            if nova_distancia < distancias.get(vizinho, float('inf')):
+                distancias[vizinho] = nova_distancia
+                heapq.heappop(fila_prioridade(nova_distancia, vizinho))
+
+    return distancias
+
 #Leitura da primeira linha do arquivo
 linha_inicial_str = sys.stdin.readline()
 partes = linha_inicial_str.split()
@@ -76,3 +105,6 @@ for i in range(num_ruas):
     lista_ruas.append((regiao_u, regiao_v, comprimento_rua, indice_original))
 
     grafo = criar_grafo(num_regioes, lista_ruas)
+    dist_parte_1 = resolver_parte_1(grafo, 1, num_regioes)
+
+    print(f"Parte 1: {dist_parte_1}")
