@@ -84,6 +84,42 @@ def calcular_distancias_minimas(grafo, inicio):
 
     return distancias
 
+def resolver_parte_2(grafo, num_regioes, lista_ruas):
+    """ Encontra o índice de todas ruas que participam de pelo menos 1 menor caminho entre a região 1 e N
+
+    Args:
+        grafo (dict): O grafo da cidade no formato de lista de adjacência.
+        num_regipes(int): Numero total de regiões
+        lista_ruas(list): A lista original de todas as ruas
+
+    Returns:
+        list: Uma lista das ruas que pertencem à um caminho mínimo
+    """
+
+    #Calcular todas distâncias a partir do ínicio
+    dist_do_inicio = calcular_distancias_minimas(grafo, 1)
+
+    #Verificamos se N é alcançável. Se não for retornamos a lista vazia
+    dist_total = dist_do_inicio.get(num_regioes)
+    if dist_total is None:
+        return []
+
+    #Calcular todas distâncias até o fim, partindo de N
+    dist_para_o_fim = calcular_distancias_minimas(grafo, num_regioes)
+
+    #Verificar as ruas
+    ruas_minimas = [] #Lista inicialmente vazia
+
+    for regiao_u, regiao_v, peso, indice in lista_ruas:
+        if dist_do_inicio.get(regiao_u, float('inf')) + peso + dist_para_o_fim.get(regiao_v, float('inf')) == dist_total:
+            ruas_minimas.append(indice)
+            continue
+
+        if dist_do_inicio.get(regiao_v, float('inf')) + peso + dist_para_o_fim.get(regiao_u, float('inf')) == dist_total:
+            ruas_minimas.append(indice)
+
+    return ruas_minimas
+
 #Leitura da primeira linha do arquivo
 linha_inicial_str = sys.stdin.readline()
 partes = linha_inicial_str.split()
