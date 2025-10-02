@@ -22,7 +22,7 @@ def criar_grafo(num_regioes, lista_ruas):
 
     return grafo
 
-def resolver_parte_1(grafo, inicio, fim):
+def dijkstra_com_contagem(grafo, inicio, fim):
     """ Executa o Dijkstra para calcular as distâncias mínimas e o NÚMERO de caminhos mínimos a partir de um nó de início para todos os outros.
 
     Args:
@@ -54,80 +54,41 @@ def resolver_parte_1(grafo, inicio, fim):
             nova_distancia = distancia_atual + comprimento_rua
 
             #Vértice reexplorado caso distância nova seja menor que atual
-            if nova_distancia < distancias[vizinho]:
+            if nova_distancia < distancias.get(vizinho, float('inf')):
                 distancias[vizinho] = nova_distancia
                 num_caminhos[vizinho] = num_caminhos[no_atual] #Descobrimos o primeiro menor caminho
                 heapq.heappush(fila_prioridade, (nova_distancia, vizinho))
 
-            elif nova_distancia == distancias[vizinho]: #Somamos na quantidade de menores caminhos totais se as distâncias forem iguais
+            elif nova_distancia == distancias.get(vizinho, float('inf')): #Somamos na quantidade de menores caminhos totais se as distâncias forem iguais
                 num_caminhos[vizinho] += num_caminhos[no_atual]
 
     return distancias, num_caminhos
 
-def calcular_distancias_minimas(grafo, inicio):
-    """ Calcula a menor distância entre um nó de início para todos os outros nós usando o algoritmo de Dijkstra.
 
-    Args:
-        grafo (dict): O grafo da cidade no formato de lista de adjacência.
-        inicio (int): A região de partida (neste caso, 1).
-
-    Returns:
-        dict: Um dicionário mapeando cada nó a sua menor distância do início
-    """
-
-    distancias = {inicio: 0}
-    fila_prioridade = [(0, inicio)]
-
-    while fila_prioridade:
-        distancia_atual, no_atual = heapq.heappop(fila_prioridade)
-
-        if distancia_atual > distancias.get(no_atual, float('inf')):
-            continue
-
-        for vizinho, comprimento_rua, _ in grafo[no_atual]:
-            nova_distancia = distancia_atual + comprimento_rua
-
-            if nova_distancia < distancias.get(vizinho, float('inf')):
-                distancias[vizinho] = nova_distancia
-                heapq.heappush(fila_prioridade, (nova_distancia, vizinho))
-
-    return distancias
-
-def resolver_parte_2(grafo, num_regioes, lista_ruas):
+def resolver_parte_2(lista_ruas, dist_do_inicio, dist_do_fim, dist_total):
     """ Encontra o índice de todas ruas que participam de pelo menos 1 menor caminho entre a região 1 e N
+        Utiliza dados pré-calculados de duas execuções do Dijkstra
 
     Args:
-        grafo (dict): O grafo da cidade no formato de lista de adjacência.
-        num_regioes(int): Numero total de regiões
+        dist_inicio (dict): Dicionário com as distâncias a partir do nó 1.
+        dist_fim (dict): Dicionário com as distâncias a partir do nó N.
+        dist_total (int): A distância mínima total de 1 a N.
         lista_ruas(list): A lista original de todas as ruas
 
     Returns:
-        list: Uma lista das ruas que pertencem à um caminho mínimo
+        set: Um conjunto com os índices das ruas da Parte 2
     """
 
-    #Calcular todas distâncias a partir do ínicio
-    dist_do_inicio = calcular_distancias_minimas(grafo, 1)
-
-    #Verificamos se N é alcançável. Se não for retornamos a lista vazia
-    dist_total = dist_do_inicio.get(num_regioes)
-    if dist_total is None:
-        return []
-
-    #Calcular todas distâncias até o fim, partindo de N
-    dist_para_o_fim = calcular_distancias_minimas(grafo, num_regioes)
-
-    #Verificar as ruas
-    ruas_minimas = [] #Lista inicialmente vazia
+    ruas_parte_2 = set()
 
     for regiao_u, regiao_v, peso, indice in lista_ruas:
-        if dist_do_inicio.get(regiao_u, float('inf')) + peso + dist_para_o_fim.get(regiao_v, float('inf')) == dist_total:
-            ruas_minimas.append(indice)
-            continue
+        if dist_do_inicio[regiao_u]+ peso + dist_do_fim[regiao_v] == dist_total:
+            ruas_parte_2.add(indice)
 
-        if dist_do_inicio.get(regiao_v, float('inf')) + peso + dist_para_o_fim.get(regiao_u, float('inf')) == dist_total:
-            ruas_minimas.append(indice)
+        elif dist_do_inicio[regiao_v] + peso + dist_do_fim[regiao_u] == dist_total:
+            ruas_parte_2.add(indice)
 
-    return ruas_minimas
+    return ruas_parte_2
 
 def resolver_parte_3(N, lista_ruas, dist_original, ruas_candidatas):
     """ Encontra o índice de todas críticas
@@ -153,7 +114,7 @@ def resolver_parte_3(N, lista_ruas, dist_original, ruas_candidatas):
                 ruas_temporarias.append(rua)
 
         grafo_temporario = criar_grafo(N, ruas_temporarias) #Criamos o grafo novo sem a rua "indice_rua"
-        nova_distancia = resolver_parte_1(grafo_temporario, 1, N) #Calculamos qual seria a distância mínima sem essa rua
+        nova_distancia = dijkstra_com_contagem(grafo_temporario, 1, N) #Calculamos qual seria a distância mínima sem essa rua
 
         #Se a nova distância for pior, a rua era crítica, adicionamos ela à lista de críticas
         if nova_distancia > dist_original:
@@ -185,22 +146,24 @@ if __name__ == "__main__":
 
     grafo = criar_grafo(num_regioes, lista_ruas)
 
-    #Resolver e exibir parte 1:
-    distancias_do_inicio, qtd_menores_caminhos = resolver_parte_1(grafo, 1, num_regioes)
-    dist_parte_1 = distancias_do_inicio[num_regioes]
-    print(f"Parte 1: {dist_parte_1}")
+    #Cálculos iniciais
+    distancias_do_inicio, num_caminhos_inicio = dijkstra_com_contagem(grafo, 1, num_regioes)
+    distancias_do_fim, num_caminhos_fim = dijkstra_com_contagem(grafo, num_regioes, num_regioes)
+
+    #Parte 1:
+    dist_total = distancias_do_inicio[num_regioes]
+    print(f"Parte 1: {dist_total}")
     
-    #Resolver e exibir parte 2:
-    indices_parte_2 = resolver_parte_2(grafo, num_regioes, lista_ruas)
-    indices_ordenados = sorted(indices_parte_2)
-    resultado_parte_2_str = ' '.join(map(str, indices_ordenados))
+    #Parte 2:
+    ruas_parte_2 = resolver_parte_2(lista_ruas, distancias_do_inicio, distancias_do_fim, dist_total)
+    resultado_parte_2_str = ' '.join(map(str, sorted(list(ruas_parte_2))))
     print(f"Parte 2: {resultado_parte_2_str}")
 
     #Resolver e exibir parte 3:
-    indices_parte_3 = resolver_parte_3(num_regioes, lista_ruas, dist_parte_1, indices_parte_2)
-    if not indices_parte_3:
-        print("Parte 3: -1")
+    #indices_parte_3 = resolver_parte_3(num_regioes, lista_ruas, dist_total, indices_parte_2)
+    #if not indices_parte_3:
+        #print("Parte 3: -1")
 
-    else:
-        resultado_parte_3_str = ' '.join(map(str, indices_parte_3))
-        print(f"Parte 3: {resultado_parte_3_str}")
+    #else:
+       # resultado_parte_3_str = ' '.join(map(str, indices_parte_3))
+       # print(f"Parte 3: {resultado_parte_3_str}")
