@@ -23,7 +23,7 @@ def criar_grafo(num_regioes, lista_ruas):
     return grafo
 
 def resolver_parte_1(grafo, inicio, fim):
-    """ Calcula a menor distância entre um nó de início e um de fim usando o algoritmo de Dijkstra.
+    """ Executa o Dijkstra para calcular as distâncias mínimas e o NÚMERO de caminhos mínimos a partir de um nó de início para todos os outros.
 
     Args:
         grafo (dict): O grafo da cidade no formato de lista de adjacência.
@@ -31,31 +31,38 @@ def resolver_parte_1(grafo, inicio, fim):
         fim (int): A região de destino (neste caso, N).
 
     Returns:
-        int: A menor distância entre o início e o fim.
+        distancias(dict)
+        num_caminhos(dict)
     """
 
     #Inicialização das estruturas necessárias
-    distancias = {inicio: 0}
+    distancias = {i: float('inf') for i in range(inicio, fim + 1)}
+    num_caminhos = {i: 0 for i in range(inicio, fim + 1)} #Número de caminhos do início até a região V
+
+    distancias[inicio] = 0
+    num_caminhos[inicio] = 1
+    
     fila_prioridade = [(0, inicio)]
 
     while fila_prioridade:
         distancia_atual, no_atual = heapq.heappop(fila_prioridade) #Retirar primeiro elemento do heap enquanto há
 
-        if no_atual == fim:
-            return distancia_atual
-        
-        if distancia_atual > distancias.get(no_atual, float('inf')):
+        if distancia_atual > distancias[no_atual]:
             continue
 
         for vizinho, comprimento_rua, _ in grafo[no_atual]:
             nova_distancia = distancia_atual + comprimento_rua
 
             #Vértice reexplorado caso distância nova seja menor que atual
-            if nova_distancia < distancias.get(vizinho, float('inf')):
+            if nova_distancia < distancias[vizinho]:
                 distancias[vizinho] = nova_distancia
+                num_caminhos[vizinho] = num_caminhos[no_atual] #Descobrimos o primeiro menor caminho
                 heapq.heappush(fila_prioridade, (nova_distancia, vizinho))
 
-    return float('inf')
+            elif nova_distancia == distancias[vizinho]: #Somamos na quantidade de menores caminhos totais se as distâncias forem iguais
+                num_caminhos[vizinho] += num_caminhos[no_atual]
+
+    return distancias, num_caminhos
 
 def calcular_distancias_minimas(grafo, inicio):
     """ Calcula a menor distância entre um nó de início para todos os outros nós usando o algoritmo de Dijkstra.
@@ -145,7 +152,6 @@ def resolver_parte_3(N, lista_ruas, dist_original, ruas_candidatas):
             if rua[3] != indice_rua:
                 ruas_temporarias.append(rua)
 
-        
         grafo_temporario = criar_grafo(N, ruas_temporarias) #Criamos o grafo novo sem a rua "indice_rua"
         nova_distancia = resolver_parte_1(grafo_temporario, 1, N) #Calculamos qual seria a distância mínima sem essa rua
 
@@ -180,7 +186,8 @@ if __name__ == "__main__":
     grafo = criar_grafo(num_regioes, lista_ruas)
 
     #Resolver e exibir parte 1:
-    dist_parte_1 = resolver_parte_1(grafo, 1, num_regioes)
+    distancias_do_inicio, qtd_menores_caminhos = resolver_parte_1(grafo, 1, num_regioes)
+    dist_parte_1 = distancias_do_inicio[num_regioes]
     print(f"Parte 1: {dist_parte_1}")
     
     #Resolver e exibir parte 2:
