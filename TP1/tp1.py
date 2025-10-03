@@ -1,12 +1,13 @@
 import heapq
 import sys
+import time
 
 def criar_grafo(num_regioes, lista_ruas):
     """ Cria a estrutura do grafo como lista de adjacência baseado na lista de ruas (arestas) e regiões(vértices).
 
     Args:
-        num_regioes: O número de regiões N 
-        arestas: Uma lista de tuplas, que representam ruas no formato (u, v, peso, indice)
+        num_regioes(int): O número de regiões N 
+        lista_ruas(list): Uma lista de tuplas, que representam ruas/arestas no formato (u, v, peso, indice)
 
     Returns: 
         dict: Um dicionário representando o grafo no formato de lista de adjacência
@@ -31,8 +32,9 @@ def dijkstra_com_contagem(grafo, inicio, fim):
         fim (int): A região de destino (neste caso, N).
 
     Returns:
-        distancias(dict)
-        num_caminhos(dict)
+        tuple[dict, dict]
+        distancias(dict): mapeia cada região à sua menor distância do início
+        num_caminhos(dict): mapeia cada região ao número de caminhos mínimos a partir do início
     """
 
     #Inicialização das estruturas necessárias
@@ -64,7 +66,6 @@ def dijkstra_com_contagem(grafo, inicio, fim):
 
     return distancias, num_caminhos
 
-
 def resolver_parte_2(lista_ruas, dist_do_inicio, dist_do_fim, dist_total):
     """ Encontra o índice de todas ruas que participam de pelo menos 1 menor caminho entre a região 1 e N
         Utiliza dados pré-calculados de duas execuções do Dijkstra
@@ -90,35 +91,34 @@ def resolver_parte_2(lista_ruas, dist_do_inicio, dist_do_fim, dist_total):
 
     return ruas_parte_2
 
-def resolver_parte_3(N, lista_ruas, dist_original, ruas_candidatas):
-    """ Encontra o índice de todas críticas
+def resolver_parte_3(N, lista_ruas, dist_do_inicio, num_caminhos_inicio, dist_do_fim, num_caminhos_fim):
+    """ Encontra os índices das ruas críticas (que pertencem a TODOS os caminhos mínimos).
 
     Args:
-        N(int): Número total de regiões
-        lista_ruas(list): A lista original de todas as ruas
-        dist_original(int): A menor distância entre a região 1 e N
-        ruas_candidatas(list): Todas ruas que participam de caminhos mínimos da parte 2
+        N (int): Número total de regiões no grafo.
+        lista_ruas (list): A lista original de todas as ruas.
+        dist_do_inicio (dict): Dicionário de distâncias a partir do nó 1.
+        num_caminhos_inicio (dict): Dicionário de contagem de caminhos a partir de 1.
+        dist_do_fim (dict): Dicionário de distâncias a partir do nó N.
+        num_caminhos_fim (dict): Dicionário de contagem de caminhos a partir de N.
 
     Returns:
         list: Uma lista das ruas críticas
     """
 
-    ruas_criticas = []
+    dist_total = dist_do_inicio[N]
+    total_caminhos = num_caminhos_inicio[N]
 
-    #Iteramos apenas sobre as ruas que já compõe caminhos mínimos (Descobertas na parte 2)
-    for indice_rua in ruas_candidatas:
-        ruas_temporarias = []
-        #Criamos uma lista de ruas_temporarias sem a que estamos testando
-        for rua in lista_ruas: 
-            if rua[3] != indice_rua:
-                ruas_temporarias.append(rua)
+    ruas_criticas = set()
 
-        grafo_temporario = criar_grafo(N, ruas_temporarias) #Criamos o grafo novo sem a rua "indice_rua"
-        nova_distancia = dijkstra_com_contagem(grafo_temporario, 1, N) #Calculamos qual seria a distância mínima sem essa rua
+    for u, v, peso, indice in lista_ruas:
+        if dist_do_inicio[u] + peso + dist_do_fim[v] == dist_total:
+            if num_caminhos_inicio[u] * num_caminhos_fim[v] == total_caminhos:
+                ruas_criticas.add(indice)
 
-        #Se a nova distância for pior, a rua era crítica, adicionamos ela à lista de críticas
-        if nova_distancia > dist_original:
-            ruas_criticas.append(indice_rua)
+        elif dist_do_inicio[v] + peso + dist_do_fim[u] == dist_total:
+            if num_caminhos_inicio[v] * num_caminhos_fim[u] == total_caminhos:
+                ruas_criticas.add(indice)
 
     return ruas_criticas
 
@@ -144,6 +144,7 @@ if __name__ == "__main__":
         indice_original = i + 1
         lista_ruas.append((regiao_u, regiao_v, comprimento_rua, indice_original))
 
+    inicio_tempo = time.perf_counter()
     grafo = criar_grafo(num_regioes, lista_ruas)
 
     #Cálculos iniciais
@@ -159,11 +160,15 @@ if __name__ == "__main__":
     resultado_parte_2_str = ' '.join(map(str, sorted(list(ruas_parte_2))))
     print(f"Parte 2: {resultado_parte_2_str}")
 
-    #Resolver e exibir parte 3:
-    #indices_parte_3 = resolver_parte_3(num_regioes, lista_ruas, dist_total, indices_parte_2)
-    #if not indices_parte_3:
-        #print("Parte 3: -1")
+    #Parte 3:
+    ruas_parte_3 = resolver_parte_3(num_regioes, lista_ruas, distancias_do_inicio, num_caminhos_inicio, distancias_do_fim, num_caminhos_fim)
+    if not ruas_parte_3:
+        print("Parte 3: -1")
 
-    #else:
-       # resultado_parte_3_str = ' '.join(map(str, indices_parte_3))
-       # print(f"Parte 3: {resultado_parte_3_str}")
+    else:
+        resultado_parte_3_str = ' '.join(map(str, ruas_parte_3))
+        print(f"Parte 3: {resultado_parte_3_str}")
+
+    fim_tempo = time.perf_counter()
+    duracao = fim_tempo - inicio_tempo
+    print(f"\nTempo de execução (após leitura): {duracao:.4f} segundos", file=sys.stderr)
