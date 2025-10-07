@@ -1,6 +1,5 @@
 import heapq
 import sys
-import time
 
 def criar_grafo(num_regioes, lista_ruas):
     """ Cria a estrutura do grafo como lista de adjacência baseado na lista de ruas (arestas) e regiões(vértices).
@@ -16,8 +15,9 @@ def criar_grafo(num_regioes, lista_ruas):
     #Criação do dicionário de regiões vazio
     grafo = {i: [] for i in range (1, num_regioes + 1)}
 
-    #Adiciona as arestas ligando os vértices correspondentes
+    #Itera sobre as ruas lidas para popular o grafo
     for regiao_u, regiao_v, comprimento_rua, indice_original in lista_ruas:
+        #Adiciona a aresta em ambos os sentidos para representar um grafo não direcionado
         grafo[regiao_u].append((regiao_v, comprimento_rua, indice_original))
         grafo[regiao_v].append((regiao_u, comprimento_rua, indice_original))
 
@@ -41,24 +41,27 @@ def dijkstra_com_contagem(grafo, inicio, fim):
     distancias = {i: float('inf') for i in range(inicio, fim + 1)}
     num_caminhos = {i: 0 for i in range(inicio, fim + 1)} #Número de caminhos do início até a região V
 
+    #Definição do ponto de partida
     distancias[inicio] = 0
     num_caminhos[inicio] = 1
     
+    #Declaração do minheap que armazena (distancia, nó)
     fila_prioridade = [(0, inicio)]
 
     while fila_prioridade:
-        distancia_atual, no_atual = heapq.heappop(fila_prioridade) #Retirar primeiro elemento do heap enquanto há
+        distancia_atual, no_atual = heapq.heappop(fila_prioridade) #Retirar primeiro elemento do heap enquanto existe
 
         if distancia_atual > distancias[no_atual]:
             continue
 
+        #Itera sobre todos vizinhos do nó atual
         for vizinho, comprimento_rua, _ in grafo[no_atual]:
             nova_distancia = distancia_atual + comprimento_rua
 
             #Vértice reexplorado caso distância nova seja menor que atual
             if nova_distancia < distancias.get(vizinho, float('inf')):
                 distancias[vizinho] = nova_distancia
-                num_caminhos[vizinho] = num_caminhos[no_atual] #Descobrimos o primeiro menor caminho
+                num_caminhos[vizinho] = num_caminhos[no_atual] #O número de caminhos para o vizinho é herdado do nó atual.
                 heapq.heappush(fila_prioridade, (nova_distancia, vizinho))
 
             elif nova_distancia == distancias.get(vizinho, float('inf')): #Somamos na quantidade de menores caminhos totais se as distâncias forem iguais
@@ -82,11 +85,12 @@ def resolver_parte_2(lista_ruas, dist_do_inicio, dist_do_fim, dist_total):
 
     ruas_parte_2 = set()
 
+    #Itera sobre todas as ruas para verificar a propriedade do caminho mínimo.
     for regiao_u, regiao_v, peso, indice in lista_ruas:
-        if dist_do_inicio[regiao_u]+ peso + dist_do_fim[regiao_v] == dist_total:
+        if dist_do_inicio[regiao_u] + peso + dist_do_fim[regiao_v] == dist_total: #Testa se a rua se encaixa em um caminho mínimo na direção u -> v
             ruas_parte_2.add(indice)
 
-        elif dist_do_inicio[regiao_v] + peso + dist_do_fim[regiao_u] == dist_total:
+        elif dist_do_inicio[regiao_v] + peso + dist_do_fim[regiao_u] == dist_total: #Testa se a rua se encaixa em um caminho mínimo na direção v -> u
             ruas_parte_2.add(indice)
 
     return ruas_parte_2
@@ -111,12 +115,14 @@ def resolver_parte_3(N, lista_ruas, dist_do_inicio, num_caminhos_inicio, dist_do
 
     ruas_criticas = set()
 
+    #Itera sobre todas as ruas para verificar a propriedade de criticidade
     for u, v, peso, indice in lista_ruas:
-        if dist_do_inicio[u] + peso + dist_do_fim[v] == dist_total:
-            if num_caminhos_inicio[u] * num_caminhos_fim[v] == total_caminhos:
+        if dist_do_inicio[u] + peso + dist_do_fim[v] == dist_total: #Primeiro, verifica se a rua está em algum caminho mínimo (lógica da Parte 2)
+            # Se estiver, verifica se o número de caminhos que passam por ela é igual ao total (lógica da Parte 3)
+            if num_caminhos_inicio[u] * num_caminhos_fim[v] == total_caminhos: 
                 ruas_criticas.add(indice)
 
-        elif dist_do_inicio[v] + peso + dist_do_fim[u] == dist_total:
+        elif dist_do_inicio[v] + peso + dist_do_fim[u] == dist_total: #Verifica a outra direção, uma vez que o grafo é não direcionado
             if num_caminhos_inicio[v] * num_caminhos_fim[u] == total_caminhos:
                 ruas_criticas.add(indice)
 
@@ -144,7 +150,6 @@ if __name__ == "__main__":
         indice_original = i + 1
         lista_ruas.append((regiao_u, regiao_v, comprimento_rua, indice_original))
 
-    inicio_tempo = time.perf_counter()
     grafo = criar_grafo(num_regioes, lista_ruas)
 
     #Cálculos iniciais
@@ -166,9 +171,5 @@ if __name__ == "__main__":
         print("Parte 3: -1")
 
     else:
-        resultado_parte_3_str = ' '.join(map(str, ruas_parte_3))
+        resultado_parte_3_str = ' '.join(map(str, sorted(list(ruas_parte_3))))
         print(f"Parte 3: {resultado_parte_3_str}")
-
-    fim_tempo = time.perf_counter()
-    duracao = fim_tempo - inicio_tempo
-    print(f"\nTempo de execução (após leitura): {duracao:.4f} segundos", file=sys.stderr)
